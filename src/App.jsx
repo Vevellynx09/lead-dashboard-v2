@@ -686,7 +686,15 @@ export default function App() {
         if(wb.Sheets["Lead Tracker"]){
           const raw=XLSX.utils.sheet_to_json(wb.Sheets["Lead Tracker"],{header:1,raw:false});
           const hdr=raw[1]||[];
-          const rows=raw.slice(2).filter(r=>r.some(c=>c!=null&&String(c).trim()!=="")).map(row=>{
+          const custNameIdx=hdr.findIndex(h=>String(h||"").trim()==="Customer Name");
+          const contactIdx=hdr.findIndex(h=>String(h||"").trim()==="Contact");
+          const rows=raw.slice(2).filter(r=>{
+            if(!r||r.length===0) return false;
+            const custName=custNameIdx>=0?String(r[custNameIdx]||"").trim():"";
+            const contact=contactIdx>=0?String(r[contactIdx]||"").trim():"";
+            // Baris valid hanya jika Customer Name atau Contact terisi
+            return custName!==""||contact!=="";
+          }).map(row=>{
             const obj={}; LEAD_COLS.forEach(col=>{const idx=hdr.findIndex(h=>String(h||"").trim()===col);obj[col]=idx>=0?(row[idx]??""):"";});return obj;
           });
           for(const row of rows){ await addDoc(collection(db,"leads"),row); imported++; }
@@ -694,7 +702,14 @@ export default function App() {
         if(wb.Sheets["Product Price"]){
           const raw=XLSX.utils.sheet_to_json(wb.Sheets["Product Price"],{header:1,raw:false});
           const hdr=raw[1]||[];
-          const rows=raw.slice(2).filter(r=>r.some(c=>c!=null&&String(c).trim()!=="")).map(row=>{
+          const prodNameIdx=hdr.findIndex(h=>String(h||"").trim()==="Product Name");
+          const prodGrpIdx=hdr.findIndex(h=>String(h||"").trim()==="Product Group");
+          const rows=raw.slice(2).filter(r=>{
+            if(!r||r.length===0) return false;
+            const prodName=prodNameIdx>=0?String(r[prodNameIdx]||"").trim():"";
+            const prodGrp=prodGrpIdx>=0?String(r[prodGrpIdx]||"").trim():"";
+            return prodName!==""||prodGrp!=="";
+          }).map(row=>{
             const obj={}; PRICE_COLS.forEach(col=>{const idx=hdr.findIndex(h=>String(h||"").trim()===col);obj[col]=idx>=0?(row[idx]??""):"";});return obj;
           });
           for(const row of rows){ await addDoc(collection(db,"prices"),row); imported++; }
